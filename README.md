@@ -1,25 +1,26 @@
-# CPU Design — CMPE 220 (Team 02)
+# Program Layout & Execution — CMPE 220 (Team 02)
 
 **Team 02:** Saima Ashraf · Geeshitha Mamidi · Anupama Singh
 
-A simulator for a 16-bit CPU of our own design. It assembles a program written in our assembly language, runs it, and prints the RAM block holding the program and its data after every instruction.
+A recursive factorial, `fact(5) = 120`, running on our own 16-bit CPU. The simulator loads the program into a 256-word memory, runs it, and prints the memory (text, data, heap and stack) so you can see how the program layout changes with every recursive call.
 
-- Project description: [`Description.md`](Description.md)
+- The program in C: [`programs/fact_rec.c`](programs/fact_rec.c)
+- The same program in our assembly: [`programs/fact_rec.asm`](programs/fact_rec.asm)
+- C ↔ assembly table: [`docs/TRANSLATION_fact_rec.md`](docs/TRANSLATION_fact_rec.md)
+- Expected memory in every view: [`docs/EXPECTED_LAYOUT.md`](docs/EXPECTED_LAYOUT.md)
+- Stack-frame diagram: [`docs/diagrams/fig4_stack_frames.png`](docs/diagrams/fig4_stack_frames.png)
 - Instruction set: [`docs/isa/FINALIZED_ISA.md`](docs/isa/FINALIZED_ISA.md)
-- Diagrams: [`docs/diagrams/`](docs/diagrams/)
 
 ## How to run
 
 Requires a C compiler (`gcc` or `clang`) and `make`. No other libraries.
 
 ```bash
-unzip cpu_design_team02.zip
-cd cpu_design_team02
+unzip program_layout_team02.zip
+cd program_layout_team02
 
-make                          # builds ./cpu
-./cpu exp                     # 8²  -> RAM[0x40] = 64
-./cpu fact                    # 8!  -> RAM[0x40] = 40320
-./cpu fact_rec                # recursive fact(5) -> RAM[0x41] = 120
+make                  # builds ./cpu
+./cpu fact_rec        # runs fact(5): RAM[0x41] = 120
 ```
 
 Without `make`, build with one command:
@@ -28,19 +29,23 @@ Without `make`, build with one command:
 gcc -std=c99 -O2 -Iprograms -o cpu programs/assembler.c programs/cpu.c programs/dump.c programs/util.c programs/programs.c programs/main.c
 ```
 
-The programs are chosen **by name** (`exp`, `fact`, `fact_rec`). Their assembly text is built into the simulator (`programs/programs.c`; the same text is in `programs/exp.asm`, `fact.asm` and `fact_rec.asm` for easy reading). The course rules allow no library function except for printing, so the simulator never opens a file; everything it prints uses `printf`.
-
-Each run prints the RAM block once after loading, again after **every** instruction, and a final state at `HALT`.
-
 | Command | What it does |
 | --- | --- |
-| `./cpu fact --quiet` | Print only the loaded and final memory |
-| `./cpu fact > fact_trace.txt` | Save the full step-by-step trace to a file |
-| `make run` | Build and run both programs |
-| `make test` | Build and run the unit tests (checks every value in `docs/EXPECTED_RESULTS.md`) |
-| `make traces` | Regenerate the saved traces in `output/` |
+| `./cpu fact_rec` | Print the memory after load, after **every** instruction, and at the end |
+| `./cpu fact_rec --quiet` | Print only the loaded and final memory |
+| `./cpu fact_rec > fact_rec_output.txt` | Save the output to a file |
+| `make test` | Build and run the tests (they check every value in `docs/EXPECTED_LAYOUT.md`) |
 
-Saved traces of both programs are in [`output/`](output/).
+The program is chosen by name. Its assembly text is built into the simulator (`programs/programs.c`; the same text is in `programs/fact_rec.asm`), because the course allows no library function except printing. The simulator uses only `printf`.
+
+## Memory map
+
+| Segment | Addresses | What `fact_rec` keeps there |
+| --- | --- | --- |
+| Text | `0x00`–`0x3F` | the 16 instruction words |
+| Data | `0x40`–`0x7F` | `n` (`0x40`, starts at 5) and `result` (`0x41`) |
+| Heap | `0x80`–`0xBF` | not used (stays empty) |
+| Stack | `0xC0`–`0xFF` | return addresses and saved values of k (SP starts at `0xFF`, grows down) |
 
 ## Reading the output
 
@@ -67,18 +72,16 @@ Below each memory block: registers R0–R15 (hex), PC, IR, SP and the flags Z, N
 
 | Path | Purpose | Owner |
 | --- | --- | --- |
-| `programs/isa.h` | Finalized ISA constants | Saima |
+| `programs/fact_rec.c`, `fact_rec.asm` | Recursive fact(5) in C and its hand translation | Saima |
+| `programs/isa.h` | Instruction set constants | Saima |
 | `programs/assembler.c`, `.h` | Two-pass assembler: assembly text → 16-bit words in RAM | Saima |
-| `programs/util.c`, `.h` | Our own string, number and text-builder helpers (replace the C library) | Saima |
+| `programs/util.c`, `.h` | Our own string, number and text helpers (replace the C library) | Saima |
 | `programs/programs.c`, `.h` | The assembly programs, stored as strings and looked up by name | Saima |
-| `programs/cpu.c`, `.h` | CPU core: registers, flags, full-descending stack, fetch → decode → execute | Anupama |
+| `programs/cpu.c`, `.h` | CPU core: registers, flags, stack, fetch → decode → execute | Anupama |
 | `programs/main.c` | Command-line entry point (`./cpu <name>`) | Anupama |
-| `programs/dump.c`, `.h` | Memory and register printouts after every instruction | Anupama (baseline) / Geeshitha |
-| `programs/exp.asm` | 8² written directly in our assembly (same text as in `programs.c`) | Saima |
-| `programs/fact.c`, `fact.asm` | 8! in C and its hand translation | Saima |
-| `programs/fact_rec.c`, `fact_rec.asm` | Recursive fact(5) = 120 in C and its hand translation | Saima |
+| `programs/dump.c`, `.h` | Memory and register printouts | Anupama / Geeshitha |
 | `tests/test_cpu.c` | Unit tests for the CPU | Anupama |
-| `tests/test_fact_rec.c` | Checks the recursive program: encoding, stack at every call, result | Saima |
-| `docs/` | ISA, diagrams, C ↔ assembly translations, expected results and expected layout | Saima |
-| `output/` | Saved step-by-step traces | — |
-| `Makefile` | Build, run, test and trace targets | Anupama |
+| `tests/test_fact_rec.c` | Checks the encoding, the stack at every call, and the result | Saima |
+| `docs/` | ISA, diagrams, C ↔ assembly table, expected layout | Saima |
+| `output/fact_rec_trace.txt` | Saved output of `./cpu fact_rec` | — |
+| `Makefile` | Build, run and test targets | Anupama |

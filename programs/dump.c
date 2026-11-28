@@ -107,7 +107,7 @@ static void print_memory(const CPU *cpu, const uint8_t *changed) {
 /* Register values as of the previous printout, so dump_step() can mark
  * the registers that the instruction just executed changed.            */
 static uint16_t prev_r[16];
-static uint16_t prev_sp;
+static int      prev_sp;
 static uint8_t  prev_flags;
 
 static void remember_registers(const CPU *cpu) {
