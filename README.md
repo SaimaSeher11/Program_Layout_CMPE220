@@ -1,6 +1,6 @@
 # Team 02 CPU Simulator — CMPE 220
 
-Used for two assignments: **CPU Design** (`exp`, `fact`) and **Program Layout & Execution** (`fact_rec --layout`).
+Used for two assignments: **CPU Design** (`add`, `mul`, `exp`, `fact`) and **Program Layout & Execution** (`fact_rec --layout`).
 
 **Team 02:** Saima Ashraf · Geeshitha Mamidi · Anupama Singh
 
@@ -8,6 +8,8 @@ A 16-bit CPU of our own design, simulated in C. The simulator loads a program in
 
 | Program | Written in | Computes | Steps |
 | --- | --- | --- | --- |
+| `add` | C (`programs/add.c`), hand-translated to `programs/add.asm` | 5 + 7 = 12 | 5 |
+| `mul` | C (`programs/mul.c`), hand-translated to `programs/mul.asm` | 6 × 7 = 42 | 5 |
 | `exp` | Our assembly, directly (`programs/exp.asm`) | 8² = 64 | 29 |
 | `fact` | C (`programs/fact.c`), hand-translated to `programs/fact.asm` | 8! = 40320 | 33 |
 | `fact_rec` | C (`programs/fact_rec.c`), hand-translated to `programs/fact_rec.asm` | fact(5) = 120, recursive (stack demo) | 49 |
@@ -21,6 +23,8 @@ unzip cpu_design_team02.zip
 cd cpu_design_team02
 
 make                      # builds ./cpu
+./cpu add                 # 5 + 7 (written in C, translated): RAM[0x42] = 12
+./cpu mul                 # 6 * 7 (written in C, translated): RAM[0x42] = 42
 ./cpu exp                 # 8^2 (written in our assembly): RAM[0x40] = 64
 ./cpu fact                # 8!  (written in C, translated): RAM[0x40] = 40320
 ./cpu fact_rec --layout   # recursive fact(5): the 4 segments at load, every call, and end
@@ -38,7 +42,7 @@ gcc -std=c99 -O2 -fno-builtin -Iprograms -o cpu programs/assembler.c programs/cp
 | `./cpu <program> --quiet` | Only the loaded and final memory |
 | `./cpu fact_rec --layout` | TEXT, DATA, HEAP and STACK at load, after each of the 5 recursive calls, and after HALT (7 views) |
 | `./cpu <program> > out.txt` | Save the output to a file |
-| `make run` | Run all three programs |
+| `make run` | Run all five programs |
 | `make layout` | Same as `./cpu fact_rec --layout` |
 | `make test` | Build and run the unit tests |
 | `make traces` | Regenerate the saved outputs in `output/` |
@@ -50,7 +54,7 @@ The C library is used for `printf` only. Programs are chosen by name because the
 | Segment | Addresses | Holds |
 | --- | --- | --- |
 | Text | `0x00`–`0x3F` | instructions |
-| Data | `0x40`–`0x7F` | results (`exp`, `fact`: `0x40`) and globals (`fact_rec`: `n` at `0x40`, `result` at `0x41`) |
+| Data | `0x40`–`0x7F` | `add`, `mul`: a `0x40`, b `0x41`, answer `0x42` · results (`exp`, `fact`: `0x40`) and globals (`fact_rec`: `n` at `0x40`, `result` at `0x41`) |
 | Heap | `0x80`–`0xBF` | not used |
 | Stack | `0xC0`–`0xFF` | return addresses and saved values (SP starts at `0xFF`, grows down) |
 
@@ -106,6 +110,8 @@ Full trace, step 11 of `./cpu fact`:
 | `programs/assembler.c`, `.h` | Two-pass assembler: assembly text → 16-bit words in RAM | Saima |
 | `programs/util.c`, `.h` | Our own string, number and text helpers (replace the C library) | Saima |
 | `programs/programs.c`, `.h` | The assembly programs, stored as strings and looked up by name | Saima |
+| `programs/add.c`, `add.asm` | 5 + 7 in C and its hand translation | Anupama |
+| `programs/mul.c`, `mul.asm` | 6 × 7 in C and its hand translation | Anupama |
 | `programs/exp.asm` | 8² written directly in our assembly | Saima |
 | `programs/fact.c`, `fact.asm` | 8! in C and its hand translation | Saima |
 | `programs/fact_rec.c`, `fact_rec.asm` | Recursive fact(5) in C and its hand translation | Saima |

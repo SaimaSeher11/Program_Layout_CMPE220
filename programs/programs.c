@@ -1,10 +1,10 @@
 /* ============================================================================
- *  programs.c  —  the two assignment programs, stored as assembly text
+ *  programs.c  —  the sample programs, stored as assembly text
  * ----------------------------------------------------------------------------
  *  The course allows no library functions except printing, so the simulator
  *  cannot open .asm files. Each program is kept here as a C string instead and
- *  handed to the assembler. The text is identical to programs/exp.asm and
- *  programs/fact.asm and programs/fact_rec.asm, which are kept beside it for
+ *  handed to the assembler. The text is identical to programs/add.asm, mul.asm,
+ *  exp.asm, fact.asm and fact_rec.asm, which are kept beside it for
  *  easy reading: if you change one, change the other.
  *
  *  To add a program: write its string below and add a line to PROGRAMS[].
@@ -96,7 +96,59 @@ static const char FACT_REC_SOURCE[] =
     "        RET                 ; return to the caller\n"
     ;
 
+/* ---- add two numbers: 5 + 7 = 12, hand-translated from add.c (programs/add.asm) */
+static const char ADD_SOURCE[] =
+    "; ===========================================================================\n"
+    ";  add.asm  —  add two numbers: 5 + 7 = 12, hand-translated from add.c\n"
+    ";\n"
+    ";  C source (add.c):\n"
+    ";      int a = 5;  int b = 7;  int sum;\n"
+    ";      int main(void){ sum = a + b; return 0; }\n"
+    ";\n"
+    ";  Registers: R0 = a, then the sum; R1 = b\n"
+    ";  Memory:    a = RAM[0x40], b = RAM[0x41], sum = RAM[0x42]\n"
+    "; ===========================================================================\n"
+    "        .equ a,   0x40\n"
+    "        .equ b,   0x41\n"
+    "        .equ sum, 0x42\n"
+    "        .word a, 5           ; global a = 5 in the DATA segment\n"
+    "        .word b, 7           ; global b = 7 in the DATA segment\n"
+    "\n"
+    "        LD   R0, [a]        ; R0 = a\n"
+    "        LD   R1, [b]        ; R1 = b\n"
+    "        ALU  R0, R1, ADD    ; R0 = a + b\n"
+    "        ST   [sum], R0     ; sum = R0  (12)\n"
+    "        HALT                ; stop\n"
+    ;
+
+/* ---- multiply two numbers: 6 * 7 = 42, hand-translated from mul.c (programs/mul.asm) */
+static const char MUL_SOURCE[] =
+    "; ===========================================================================\n"
+    ";  mul.asm  —  multiply two numbers: 6 * 7 = 42, hand-translated from mul.c\n"
+    ";\n"
+    ";  C source (mul.c):\n"
+    ";      int a = 6;  int b = 7;  int product;\n"
+    ";      int main(void){ product = a * b; return 0; }\n"
+    ";\n"
+    ";  Registers: R0 = a, then the product; R1 = b\n"
+    ";  Memory:    a = RAM[0x40], b = RAM[0x41], product = RAM[0x42]\n"
+    "; ===========================================================================\n"
+    "        .equ a,   0x40\n"
+    "        .equ b,   0x41\n"
+    "        .equ product, 0x42\n"
+    "        .word a, 6           ; global a = 6 in the DATA segment\n"
+    "        .word b, 7           ; global b = 7 in the DATA segment\n"
+    "\n"
+    "        LD   R0, [a]        ; R0 = a\n"
+    "        LD   R1, [b]        ; R1 = b\n"
+    "        ALU  R0, R1, MUL    ; R0 = a * b\n"
+    "        ST   [product], R0 ; product = R0  (42)\n"
+    "        HALT                ; stop\n"
+    ;
+
 static const struct { const char *name; const char *source; } PROGRAMS[] = {
+    {"add",  ADD_SOURCE},
+    {"mul",  MUL_SOURCE},
     {"exp",  EXP_SOURCE},
     {"fact", FACT_SOURCE},
     {"fact_rec", FACT_REC_SOURCE},

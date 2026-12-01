@@ -1,7 +1,7 @@
 # Team 02 CPU simulator — CMPE 220
 #
 #   make            build ./cpu
-#   make run        run the programs (8^2, 8!, recursive fact(5))
+#   make run        run the programs (5+7, 6*7, 8^2, 8!, recursive fact(5))
 #   make layout     fact_rec: the 4 segments at load, every call, and end
 #   make test       build and run the unit tests
 #   make traces     save full step-by-step traces to output/
@@ -26,6 +26,8 @@ test_fact_rec: $(SRC) tests/test_fact_rec.c $(HEADERS)
 	$(CC) $(CFLAGS) -Iprograms -o $@ $(SRC) tests/test_fact_rec.c
 
 run: cpu
+	./cpu add
+	./cpu mul
 	./cpu exp
 	./cpu fact
 	./cpu fact_rec
@@ -39,6 +41,8 @@ test: test_cpu test_fact_rec
 
 traces: cpu
 	mkdir -p output
+	./cpu add  > output/add_trace.txt
+	./cpu mul  > output/mul_trace.txt
 	./cpu exp  > output/exp_trace.txt
 	./cpu fact > output/fact_trace.txt
 	./cpu fact_rec > output/fact_rec_trace.txt
