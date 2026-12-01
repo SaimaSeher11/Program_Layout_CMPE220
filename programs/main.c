@@ -5,6 +5,7 @@
  *  ./cpu exp                 full trace: RAM after every instruction
  *  ./cpu fact --quiet        only the loaded and final RAM
  *  ./cpu fact --max-steps 500
+ *  ./cpu fact_rec --layout   the 4 segments at load, after every CALL, at end
  *
  *  The program is chosen by NAME (exp, fact): the assembly text is built into
  *  the simulator (programs.c) because we may not use library file functions.
@@ -17,23 +18,47 @@
 #include "programs.h"
 #include "util.h"
 
+/* --layout hook: runs after every instruction; prints a view only when the
+ * instruction just executed was a CALL (= one recursive call entered). */
+static int calls = 0;
+static void layout_hook(const CPU *cpu, const StepInfo *info) {
+    dump_note_step(cpu, info);
+    if (((info->word >> 12) & 0xF) != OP_CALL) return;
+    calls++;
+    char title[64];
+    Text t;
+    text_init(&t, title, (int)sizeof title);
+    text_str(&t, "View ");
+    text_dec(&t, calls + 1);
+    text_str(&t, ": call #");
+    text_dec(&t, calls);
+    text_str(&t, " entered (argument R1 = ");
+    text_dec(&t, cpu->r[1]);
+    text_str(&t, ")");
+    dump_layout(cpu, title);
+}
+
 static void usage(const char *self) {
     printf("usage: %s <program> [--quiet] [--max-steps N]\n", self);
     printf("  programs:     ");
     for (int i = 0; i < program_count(); i++) printf("%s ", program_name(i));
     printf("\n");
     printf("  --quiet        print only the loaded and final memory\n");
+    printf("  --layout       print the 4 segments (text, data, heap, stack) at load,\n");
+    printf("                 after every CALL (each recursive call) and at the end\n");
     printf("  --max-steps N  stop after N instructions (default 10000)\n");
 }
 
 int main(int argc, char **argv) {
     const char *name = 0;
-    int quiet = 0;
+    int quiet = 0, layout = 0;
     long max_steps = 10000;
 
     for (int i = 1; i < argc; i++) {
         if (str_eq(argv[i], "--quiet")) {
             quiet = 1;
+        } else if (str_eq(argv[i], "--layout")) {
+            layout = 1;
         } else if (str_eq(argv[i], "--max-steps") && i + 1 < argc) {
             if (!parse_num(argv[++i], &max_steps)) { usage(argv[0]); return 2; }
         } else if (argv[i][0] == '-' || name) {
@@ -58,7 +83,27 @@ int main(int argc, char **argv) {
         return 1;
     }
 
-    dump_loaded(&cpu, name);
+    if (layout) {                      /* program-layout views only */
+        printf("Program: %s   Memory map: TEXT 0x00-0x3F  DATA 0x40-0x7F  "
+               "HEAP 0x80-0xBF  STACK 0xC0-0xFF\n", name);
+        printf("Marks: PC> next instruction   SP> top of stack   "
+               "ASCII = 2 bytes ('.' = not printable)\n\n");
+        dump_layout(&cpu, "View 1: program loaded, before execution");
+        if (cpu_run(&cpu, max_steps, layout_hook) < 0) {
+            printf("CPU error at step %ld: %s\n", cpu.steps + 1, cpu.error);
+            return 1;
+        }
+        char title[48];
+        Text t;
+        text_init(&t, title, (int)sizeof title);
+        text_str(&t, "View ");
+        text_dec(&t, calls + 2);
+        text_str(&t, ": end of program (after HALT)");
+        dump_layout(&cpu, title);
+        return 0;
+    }
+
+    dump_loaded(&cpu, name);           /* full trace: every instruction */
     if (cpu_run(&cpu, max_steps, quiet ? 0 : dump_step) < 0) {
         printf("CPU error at step %ld: %s\n", cpu.steps + 1, cpu.error);
         return 1;

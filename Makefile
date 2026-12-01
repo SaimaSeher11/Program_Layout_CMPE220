@@ -2,6 +2,7 @@
 #
 #   make            build ./cpu
 #   make run        run the programs (8^2, 8!, recursive fact(5))
+#   make layout     fact_rec: the 4 segments at load, every call, and end
 #   make test       build and run the unit tests
 #   make traces     save full step-by-step traces to output/
 #   make clean      remove build files
@@ -29,6 +30,9 @@ run: cpu
 	./cpu fact
 	./cpu fact_rec
 
+layout: cpu
+	./cpu fact_rec --layout
+
 test: test_cpu test_fact_rec
 	./test_cpu
 	./test_fact_rec
@@ -38,8 +42,9 @@ traces: cpu
 	./cpu exp  > output/exp_trace.txt
 	./cpu fact > output/fact_trace.txt
 	./cpu fact_rec > output/fact_rec_trace.txt
+	./cpu fact_rec --layout > output/fact_rec_layout.txt
 
 clean:
 	rm -f cpu test_cpu test_fact_rec cpu.exe test_cpu.exe test_fact_rec.exe
 
-.PHONY: all run test traces clean
+.PHONY: all run layout test traces clean

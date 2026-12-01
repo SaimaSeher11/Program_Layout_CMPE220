@@ -144,6 +144,18 @@ static char mark_if(int mark, int changed) { return (mark && changed) ? '*' : ' 
 
 /* R0..R15 in two rows, then PC, IR, SP and the flags.
  * With mark = 1, a "*" follows every register, SP or flag that changed. */
+/* ALU contents for the instruction just executed: operation, the two
+ * operands and the result (all hex, result also in decimal). */
+static void print_alu(const CPU *cpu) {
+    if (!cpu->alu_used) {
+        printf(" ALU: idle (this instruction did not use the ALU)\n");
+        return;
+    }
+    printf(" ALU: %-3s  A=0x%04X  B=0x%04X  ->  result=0x%04X (%u)%s\n",
+           cpu->alu_fn <= FN_CMP ? ALU_NAME[cpu->alu_fn] : "???", cpu->alu_a, cpu->alu_b,
+           cpu->alu_out, cpu->alu_out, cpu->alu_fn == FN_CMP ? "  (CMP: flags only)" : "");
+}
+
 static void print_registers(const CPU *cpu, int mark) {
     for (int row = 0; row < 2; row++) {
         for (int i = row * 8; i < row * 8 + 8; i++)
@@ -166,6 +178,7 @@ static void print_legend(void) {
     printf("          ASCII = the word's two bytes as characters ('.' = not printable)\n");
     printf("          Contents = decoded instruction (text) or value (data/stack)\n");
     printf("          Registers in hex; FLAGS Z=zero N=negative C=carry V=overflow\n");
+    printf("          1 step = 1 clock cycle: fetch -> decode -> execute (single-cycle CPU)\n");
 }
 
 /* Header + memory + registers right after the program is loaded. */
@@ -190,6 +203,7 @@ void dump_step(const CPU *cpu, const StepInfo *info) {
     print_memory(cpu, info->changed);
     printf("\n");
     print_registers(cpu, 1);
+    print_alu(cpu);
     remember_registers(cpu);
     printf("\n");
 }
@@ -200,4 +214,104 @@ void dump_final(const CPU *cpu) {
     print_memory(cpu, NULL);
     printf("\n");
     print_registers(cpu, 0);
+}
+
+/* ===========================================================================
+ *  Program-layout view: the FOUR segments (text, data, heap, stack), printed
+ *  at load, after every CALL (one view per recursive call) and at the end.
+ *  Used by "./cpu <program> --layout".
+ * ==========================================================================*/
+
+/* What each stack cell holds, remembered when it was pushed:
+ * 'R' = return address (pushed by CALL), 'S' = saved register (PUSH). */
+static char stack_kind[RAM_WORDS];
+static int  stack_reg[RAM_WORDS];
+
+/* Watch every step and remember who pushed each stack cell. */
+void dump_note_step(const CPU *cpu, const StepInfo *info) {
+    unsigned op = (info->word >> 12) & 0xF;
+    if (op == OP_CALL) stack_kind[cpu->sp] = 'R';
+    if (op == OP_STK && (info->word & 0xF) == STK_PUSH) {
+        stack_kind[cpu->sp] = 'S';
+        stack_reg[cpu->sp]  = (info->word >> 8) & 0xF;
+    }
+}
+
+/* One memory row: address, hex, binary, ASCII, then a note. */
+static void layout_row(const char *mark, int a, uint16_t w, const char *note) {
+    char bin[24], asc[3];
+    binary16(w, bin);
+    ascii16(w, asc);
+    printf("   %-4s0x%02X  0x%04X  %s  |%s|  %s\n", mark, a, w, bin, asc, note);
+}
+
+/* Section header line, e.g. "[ DATA   0x40-0x7F ]  2 words shown". */
+static void layout_header(const char *name, int lo, int hi, const char *what) {
+    printf(" [ %-5s 0x%02X-0x%02X ]  %s\n", name, lo, hi, what);
+}
+
+void dump_layout(const CPU *cpu, const char *title) {
+    char note[48];
+    Text t;
+    int a;
+
+    printf("%s\n %s   (step %ld)\n%s\n", LINE, title, cpu->steps, LINE);
+    printf("   %-4s%-5s %-7s %-20s %-5s %s\n", "", "Addr", "Hex", "Binary", "ASCII", "Contents");
+
+    /* TEXT: every instruction word of the program */
+    layout_header("TEXT", TEXT_BASE, TEXT_END, "program instructions (binary)");
+    for (a = 0; a < cpu->text_words; a++) {
+        disassemble(cpu->ram[a], note, (int)sizeof note);
+        layout_row((a == cpu->pc && !cpu->halted) ? "PC>" : "", a, cpu->ram[a], note);
+    }
+
+    /* DATA: the global variables the program reads or writes */
+    layout_header("DATA", DATA_BASE, HEAP_BASE - 1, "global variables");
+    for (a = DATA_BASE; a < HEAP_BASE; a++) {
+        if (!cpu->watch[a]) continue;
+        text_init(&t, note, (int)sizeof note);
+        text_str(&t, "value ");
+        text_dec(&t, cpu->ram[a]);
+        layout_row("", a, cpu->ram[a], note);
+    }
+
+    /* HEAP: show used words, or one line saying it is empty */
+    int heap_used = 0;
+    for (a = HEAP_BASE; a < STACK_BASE; a++) if (cpu->ram[a]) heap_used++;
+    if (!heap_used) {
+        layout_header("HEAP", HEAP_BASE, STACK_BASE - 1, "empty: all 64 words are 0x0000 (no malloc)");
+    } else {
+        layout_header("HEAP", HEAP_BASE, STACK_BASE - 1, "dynamic data");
+        for (a = HEAP_BASE; a < STACK_BASE; a++)
+            if (cpu->ram[a]) layout_row("", a, cpu->ram[a], "");
+    }
+
+    /* STACK: live items from SP (top) up to 0xFE, each with what it holds */
+    if (cpu->sp >= SP_INIT) {
+        layout_header("STACK", STACK_BASE, SP_INIT, "empty (SP = 0xFF)");
+    } else {
+        text_init(&t, note, (int)sizeof note);
+        text_dec(&t, SP_INIT - cpu->sp);
+        text_str(&t, SP_INIT - cpu->sp == 1 ? " item" : " items");
+        text_str(&t, ", grows down from 0xFF");
+        layout_header("STACK", STACK_BASE, SP_INIT, note);
+        for (a = cpu->sp; a < SP_INIT; a++) {
+            text_init(&t, note, (int)sizeof note);
+            if (stack_kind[a] == 'R') {
+                text_str(&t, "return address -> 0x");
+                text_hex(&t, cpu->ram[a], 2);
+            } else if (stack_kind[a] == 'S') {
+                text_str(&t, "saved R");
+                text_dec(&t, stack_reg[a]);
+                text_str(&t, " = ");
+                text_dec(&t, cpu->ram[a]);
+            } else {
+                text_dec(&t, cpu->ram[a]);
+            }
+            layout_row(a == cpu->sp ? "SP>" : "", a, cpu->ram[a], note);
+        }
+    }
+    printf("\n");
+    print_registers(cpu, 0);
+    printf("\n");
 }
