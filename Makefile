@@ -1,13 +1,15 @@
 # Team 02 CPU simulator — CMPE 220
 #
 #   make            build ./cpu
-#   make run        run both programs (8^2 and 8!)
+#   make run        run the programs (8^2, 8!, recursive fact(5))
 #   make test       build and run the unit tests
 #   make traces     save full step-by-step traces to output/
 #   make clean      remove build files
 
 CC      ?= gcc
-CFLAGS  ?= -std=c99 -Wall -Wextra -O2
+# -fno-builtin: stop gcc from replacing our own loops with C library calls
+#               (e.g. str_len -> strlen); only printf may be linked.
+CFLAGS  ?= -std=c99 -Wall -Wextra -O2 -fno-builtin
 SRC     = programs/assembler.c programs/cpu.c programs/dump.c programs/util.c programs/programs.c
 HEADERS = programs/isa.h programs/assembler.h programs/cpu.h programs/dump.h programs/util.h programs/programs.h
 
