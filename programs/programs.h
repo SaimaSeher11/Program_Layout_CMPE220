@@ -1,6 +1,6 @@
 /* ============================================================================
  *  programs.h  —  the assembly programs built into the simulator
- *  Run one by name:   ./cpu exp      ./cpu fact
+ *  Run one by name:   ./cpu fact_rec      ./cpu fact_rec --layout
  * ==========================================================================*/
 #ifndef PROGRAMS_H
 #define PROGRAMS_H

@@ -2,11 +2,11 @@
  *  test_cpu.c  —  unit tests for the CPU simulator core
  *  Owner: Anupama Singh
  * ----------------------------------------------------------------------------
- *  1. The two assignment programs reproduce docs/EXPECTED_RESULTS.md.
- *  2. Every instruction behaves as in docs/isa/FINALIZED_ISA.md
+ *  1. Every instruction behaves as in docs/isa/FINALIZED_ISA.md
  *     (programs are written as raw 16-bit words, so these tests check the
  *     CPU on its own, independent of the assembler).
- *  3. Recursion through Saima's assembler (CALL / RET / PUSH / POP).
+ *  2. Recursion through Saima's assembler (CALL / RET / PUSH / POP).
+ *  (fact_rec itself is checked in tests/test_fact_rec.c.)
  *
  *  Like the rest of the project, this uses no library function except printf.
  *
@@ -52,63 +52,7 @@ static int n(void) { return cpu_flag(&cpu, F_N); }
 static int c(void) { return cpu_flag(&cpu, F_C); }
 static int v(void) { return cpu_flag(&cpu, F_V); }
 
-/* No RAM cell outside the program text and `data_addr` was modified. */
-static int only_touched(int data_addr) {
-    for (int a = cpu.text_words; a < RAM_WORDS; a++)
-        if (a != data_addr && cpu.ram[a] != 0) return 0;
-    return 1;
-}
-
-/* ===== 1. EXPECTED_RESULTS.md ============================================*/
-static void test_exp(void) {
-    const uint16_t text[] = {0x2000, 0x2108, 0x2208, 0x1010, 0x82FF, 0xB003, 0x4040, 0x0000};
-    CHECK(cpu_load(&cpu, program_source("exp")) == 8);
-    for (int a = 0; a < 8; a++) CHECK(cpu.ram[a] == text[a]);
-    CHECK(cpu_run(&cpu, 1000, NULL) == 0);
-    CHECK(cpu.r[0] == 0x0040 && cpu.r[1] == 0x0008 && cpu.r[2] == 0x0000);
-    CHECK(cpu.ram[0x40] == 64);
-    CHECK(cpu.pc == 0x08 && cpu.sp == 0xFF && z());
-    CHECK(cpu.steps == 29);
-    CHECK(only_touched(0x40));
-}
-
-/* add.c / mul.c: a = RAM[0x40], b = RAM[0x41], answer -> RAM[0x42] */
-static void test_two_numbers(const char *name, uint16_t fn, uint16_t a, uint16_t b, uint16_t want) {
-    const uint16_t text[] = {0x3040, 0x3141, (uint16_t)(0x1010 | fn), 0x4042, 0x0000};
-    CHECK(cpu_load(&cpu, program_source(name)) == 5);
-    for (int i = 0; i < 5; i++) CHECK(cpu.ram[i] == text[i]);
-    CHECK(cpu.ram[0x40] == a && cpu.ram[0x41] == b && cpu.ram[0x42] == 0);
-    CHECK(cpu_run(&cpu, 100, NULL) == 0);
-    CHECK(cpu.r[0] == want && cpu.r[1] == b);
-    CHECK(cpu.ram[0x42] == want);
-    CHECK(cpu.pc == 0x05 && cpu.sp == 0xFF && cpu.steps == 5);
-}
-
-static void test_fact(void) {
-    const uint16_t text[] = {0x2001, 0x2108, 0x2301, 0x1012, 0x81FF,
-                             0x1139, 0xB003, 0x4040, 0x0000};
-    CHECK(cpu_load(&cpu, program_source("fact")) == 9);
-    for (int a = 0; a < 9; a++) CHECK(cpu.ram[a] == text[a]);
-    CHECK(cpu_run(&cpu, 1000, NULL) == 0);
-    CHECK(cpu.r[0] == 0x9D80 && cpu.r[1] == 0x0001 && cpu.r[3] == 0x0001);
-    CHECK(cpu.ram[0x40] == 40320);
-    CHECK(cpu.pc == 0x09 && cpu.sp == 0xFF && z());
-    CHECK(cpu.steps == 33);
-    CHECK(only_touched(0x40));
-}
-
-/* R0 after each MUL in fact.asm: 8, 56, 336, 1680, 6720, 20160, 40320 */
-static void test_fact_checkpoints(void) {
-    const uint16_t want[] = {0x0008, 0x0038, 0x0150, 0x0690, 0x1A40, 0x4EC0, 0x9D80};
-    StepInfo info;
-    int k = 0;
-    CHECK(cpu_load(&cpu, program_source("fact")) == 9);
-    while (!cpu.halted && cpu_step(&cpu, &info) == 0)
-        if (info.addr == 0x03 && k < 7) CHECK(cpu.r[0] == want[k++]);
-    CHECK(k == 7);
-}
-
-/* ===== 2. Instructions =================================================== */
+/* ===== 1. Instructions =================================================== */
 static void test_load_store(void) {
     CHECK(RUN(I(OP_LDI, 1, 0x50), I(OP_LDI, 2, 7),
               R(OP_STR, 2, 1, 3),        /* RAM[R1+3] = R2  -> RAM[0x53] = 7 */
@@ -219,7 +163,7 @@ static void test_errors(void) {
     CHECK(cpu_load(&cpu, "BOGUS R1\n") < 0);                    /* assembler error    */
 }
 
-/* ===== 3. Recursion through Saima's assembler ============================ */
+/* ===== 2. Recursion through Saima's assembler ============================ */
 static void test_recursive_factorial(void) {
     const char *source =
         "main:   LDI  R1, 5\n"
@@ -290,11 +234,6 @@ static void test_alu_contents(void) {
 }
 
 int main(void) {
-    test_two_numbers("add", FN_ADD, 5, 7, 12);
-    test_two_numbers("mul", FN_MUL, 6, 7, 42);
-    test_exp();
-    test_fact();
-    test_fact_checkpoints();
     test_load_store();
     test_alu();
     test_jumps();

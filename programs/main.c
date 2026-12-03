@@ -2,12 +2,11 @@
  *  main.c  —  command-line entry point for the Team 02 CPU simulator
  *  Owner: Anupama Singh
  * ----------------------------------------------------------------------------
- *  ./cpu exp                 full trace: RAM after every instruction
- *  ./cpu fact --quiet        only the loaded and final RAM
- *  ./cpu fact --max-steps 500
+ *  ./cpu fact_rec            full trace: RAM after every instruction
+ *  ./cpu fact_rec --quiet    only the loaded and final RAM
  *  ./cpu fact_rec --layout   the 4 segments at load, after every CALL, at end
  *
- *  The program is chosen by NAME (exp, fact): the assembly text is built into
+ *  The program is chosen by NAME (fact_rec): the assembly text is built into
  *  the simulator (programs.c) because we may not use library file functions.
  *  Output and messages use printf only.
  * ==========================================================================*/
