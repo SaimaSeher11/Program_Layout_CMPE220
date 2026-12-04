@@ -13,14 +13,13 @@ A recursive C function, `fact(5)`, hand-translated to the assembly language of o
 
 Requires a C compiler (`gcc` or `clang`) and `make`. No other libraries.
 
-Build the submission zip with `make zip` (it archives the **last git commit**, so commit your changes first). Then:
-
 ```bash
 unzip program_layout_team02.zip
 cd program_layout_team02
 
 make                      # builds ./cpu
-./cpu fact_rec --layout   # the 4 segments at load, after each CALL and RET, and at the end (12 views)
+./cpu fact_rec --load     # how the executable is written into RAM
+./cpu fact_rec --layout   # 12 views + summary table
 ./cpu fact_rec            # full trace: memory after every instruction
 ```
 
@@ -32,9 +31,11 @@ gcc -std=c99 -O2 -fno-builtin -Iprograms -o cpu programs/assembler.c programs/cp
 
 | Command | What it does |
 | --- | --- |
-| `./cpu fact_rec --layout` | TEXT, DATA, HEAP and STACK at load, after each CALL and RET, and after HALT (12 views) |
+| `./cpu fact_rec --load` | How the assembler loads each word into RAM (then exits) |
+| `./cpu fact_rec --layout` | 12 views (load, 5 calls, 5 returns, end) plus a summary table |
 | `./cpu fact_rec` | Memory after load, after **every** instruction, and at the end |
 | `./cpu fact_rec --quiet` | Only the loaded and final memory |
+| `make load` | Same as `./cpu fact_rec --load` |
 | `make layout` | Same as `./cpu fact_rec --layout` |
 | `make test` | Build and run the unit tests |
 | `make traces` | Regenerate the saved outputs in `output/` |
@@ -51,7 +52,24 @@ The C library is used for `printf` only. The program's assembly text is built in
 | Heap | `0x80`–`0xBF` | not used (no `malloc`) |
 | Stack | `0xC0`–`0xFF` | return addresses and saved `k` (SP starts at `0xFF`, grows down) |
 
-## Program layout views (`./cpu fact_rec --layout`)
+## Sample output
+
+`--load` (how the executable lands in RAM):
+
+```
+==== Loading fact_rec into RAM  (assembler -> binary words -> RAM) ====
+ 1. Assemble  fact_rec.asm -> 16 instruction words + 1 data word
+ 2. Load      each word is written to its address:
+ Load  Addr  Seg   Label  Hex     Binary               Contents
+    1  0x00  text  main:  0x3140  0011 0001 0100 0000  LD R1, [0x40]
+    2  0x01  text         0xD004  1101 0000 0000 0100  CALL 0x04
+    5  0x04  text  fact:  0x2201  0010 0010 0000 0001  LDI R2, 1
+   17  0x40  data         0x0005  0000 0000 0000 0101  n = 5 (initial value)
+ 3. Set registers  PC = 0x00 (main)  SP = 0xFF (stack empty)  R0-R15 = 0  FLAGS = 0
+ 4. Ready     HEAP 0x80-0xBF and STACK 0xC0-0xFF are empty (all 0x0000)
+```
+
+`--layout` View 3 (after the second CALL; stack has grown):
 
 ```
  View 3: call #2 entered (argument R1 = 4)   (step 9)
@@ -68,8 +86,7 @@ The C library is used for `printf` only. The program's assembly text is built in
        0xFE  0x0002  0000 0000 0000 0010  |..|  return address -> 0x02
 ```
 
-`0x40` = `n`, `0x41` = `result`. Each call adds a return address (CALL) and the saved `k` (PUSH R1).
-Each return pops them back; views 7–11 show the stack shrinking as recursion unwinds.
+`--layout` ends with a summary of all 12 views (load, 5 calls, 5 returns, end).
 
 ## Reading the output
 
@@ -77,8 +94,14 @@ Each return pops them back; views 7–11 show the stack shrinking as recursion u
 | --- | --- |
 | `PC>` | Next instruction to be fetched |
 | `SP>` | Top of the stack |
+| Label (`--load`) | Assembler label at that address (`main:`, `fact:`, …), blank if none |
 | ASCII | The word's two bytes as characters (`.` = not printable) |
 | Contents | Text: decoded instruction · Data: value · Stack: return address or saved register |
+| Summary: View / Step | View number and instruction count when that view was taken |
+| Summary: Event | What happened (`loaded`, `call fact(k)`, `ret fact(k)=V`, `end (HALT)`) |
+| Summary: SP / R1 / R0 | Stack pointer and registers at that view |
+| Summary: Stack items | `0xFF - SP` (how many words are on the stack) |
+| Summary: result (0x41) | Global `result` in data memory |
 | `*` (full trace) | Cell, register, SP or flag changed by the instruction just executed |
 
 ## Files
@@ -91,11 +114,12 @@ Each return pops them back; views 7–11 show the stack shrinking as recursion u
 | `programs/programs.c`, `.h` | The assembly programs, stored as strings and looked up by name | Saima |
 | `programs/fact_rec.c`, `fact_rec.asm` | Recursive fact(5) in C and its hand translation | Saima |
 | `programs/cpu.c`, `.h` | CPU core: registers, flags, stack, fetch → decode → execute | Anupama |
-| `programs/main.c` | Command-line entry point (`./cpu <name>`, `--layout`) | Anupama |
+| `programs/main.c` | Command-line entry point (`./cpu <name>`, `--load`, `--layout`) | Anupama |
 | `programs/dump.c`, `.h` | Memory printouts (hex, binary, ASCII, decoded) and the four-segment layout views | Anupama / Geeshitha |
-| `tests/test_cpu.c` | Unit tests for the CPU (every instruction, recursion) | Anupama |
-| `tests/test_fact_rec.c` | Checks encoding, stack at every call, and result of `fact_rec` | Saima |
+| `tests/test_cpu.c` | Unit tests for every instruction of the CPU this program runs on | Anupama |
+| `tests/test_fact_rec.c` | Checks encoding, stack at every call/return, and result of `fact_rec` | Saima |
 | `output/fact_rec_trace.txt` | Saved full trace of `./cpu fact_rec` | — |
+| `output/fact_rec_load.txt` | Saved output of `./cpu fact_rec --load` | — |
 | `output/fact_rec_layout.txt` | Saved output of `./cpu fact_rec --layout` | — |
 | `Makefile` | Build, run and test targets | Anupama |
 | `docs/diagrams/` | Program-layout and stack-frame diagrams | Team |
