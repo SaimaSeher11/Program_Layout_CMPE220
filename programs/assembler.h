@@ -16,4 +16,11 @@
 
 int assemble(const char *source, uint16_t *ram, int ram_words);
 
+/* After a successful assemble(): 1 and copy the label name if a label is at
+ * addr; 0 if none. .equ names are not labels. */
+int asm_label_at(int addr, char *out, int cap);
+
+/* After a successful assemble(): 1 and copy the .equ name bound to addr. */
+int asm_equ_at(int addr, char *out, int cap);
+
 #endif /* ASSEMBLER_H */

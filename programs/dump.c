@@ -8,6 +8,7 @@
  * ==========================================================================*/
 #include <stdio.h>      /* printf only: prints the memory and registers */
 
+#include "assembler.h"
 #include "dump.h"
 #include "util.h"
 
@@ -214,6 +215,65 @@ void dump_final(const CPU *cpu) {
     print_memory(cpu, NULL);
     printf("\n");
     print_registers(cpu, 0);
+}
+
+/* ===========================================================================
+ *  Load view (--load): how the assembler wrote each word into RAM, before
+ *  any instruction runs. Text rows = every instruction; data rows = every
+ *  nonzero word in the data/heap area (initial .word values).
+ * ==========================================================================*/
+void dump_load(const CPU *cpu, const char *name) {
+    char bin[24], contents[48], label[32], labcol[32], equ[32];
+    Text t;
+    int a, data_words = 0, load_n = 0;
+
+    for (a = DATA_BASE; a < STACK_BASE; a++)
+        if (cpu->ram[a]) data_words++;
+
+    printf("==== Loading %s into RAM  (assembler -> binary words -> RAM) ====\n", name);
+    printf(" 1. Assemble  %s.asm -> %d instruction word%s + %d data word%s\n",
+           name,
+           cpu->text_words, cpu->text_words == 1 ? "" : "s",
+           data_words, data_words == 1 ? "" : "s");
+    printf(" 2. Load      each word is written to its address:\n");
+    printf(" Load  Addr  Seg   Label  Hex     Binary               Contents\n");
+
+    for (a = 0; a < cpu->text_words; a++) {
+        uint16_t w = cpu->ram[a];
+        load_n++;
+        binary16(w, bin);
+        disassemble(w, contents, (int)sizeof contents);
+        text_init(&t, labcol, (int)sizeof labcol);
+        if (asm_label_at(a, label, (int)sizeof label)) {
+            text_str(&t, label);
+            text_str(&t, ":");
+        }
+        printf(" %4d  0x%02X  %-5s %-6s 0x%04X  %s  %s\n",
+               load_n, a, segment(a), labcol, w, bin, contents);
+    }
+
+    for (a = DATA_BASE; a < STACK_BASE; a++) {
+        uint16_t w = cpu->ram[a];
+        if (!w) continue;
+        load_n++;
+        binary16(w, bin);
+        text_init(&t, contents, (int)sizeof contents);
+        if (asm_equ_at(a, equ, (int)sizeof equ)) {
+            text_str(&t, equ);
+            text_str(&t, " = ");
+        }
+        text_dec(&t, w);
+        text_str(&t, " (initial value)");
+        printf(" %4d  0x%02X  %-5s %-6s 0x%04X  %s  %s\n",
+               load_n, a, segment(a), "", w, bin, contents);
+    }
+
+    printf(" 3. Set registers  PC = 0x%02X", cpu->pc);
+    if (asm_label_at(cpu->pc, label, (int)sizeof label))
+        printf(" (%s)", label);
+    printf("  SP = 0x%02X (stack empty)  R0-R15 = 0  FLAGS = 0\n", cpu->sp);
+    printf(" 4. Ready     HEAP 0x%02X-0x%02X and STACK 0x%02X-0x%02X are empty (all 0x0000)\n",
+           HEAP_BASE, STACK_BASE - 1, STACK_BASE, SP_INIT);
 }
 
 /* ===========================================================================

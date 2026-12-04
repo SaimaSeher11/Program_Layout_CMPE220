@@ -24,6 +24,9 @@ void dump_loaded(const CPU *cpu, const char *program_name);
 void dump_step(const CPU *cpu, const StepInfo *info);
 void dump_final(const CPU *cpu);
 
+/* How the executable was assembled and written into RAM (--load). */
+void dump_load(const CPU *cpu, const char *name);
+
 /* Program-layout view (--layout): the four segments TEXT, DATA, HEAP and
  * STACK. dump_note_step() must see every step so the stack cells can be
  * labelled (return address vs saved register). */

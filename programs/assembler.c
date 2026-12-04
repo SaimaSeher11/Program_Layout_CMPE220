@@ -41,7 +41,7 @@
 #define LINELEN  128    /* longest source line + 1                 */
 
 /* ---- symbol table (label or .equ name -> value) --------------------------*/
-typedef struct { char name[MAXLABEL]; int value; } Sym;
+typedef struct { char name[MAXLABEL]; int value; int is_label; } Sym;
 static Sym g_syms[MAXLINES];
 static int g_nsyms;
 
@@ -93,11 +93,13 @@ static int find_sym(const char *name, int *value) {
     return 0;
 }
 
-/* Add a name to the symbol table (the caller checked it is new). */
-static void add_sym(const char *name, int value) {
+/* Add a name to the symbol table (the caller checked it is new).
+ * is_label = 1 for a code label, 0 for a .equ constant. */
+static void add_sym(const char *name, int value, int is_label) {
     if (g_nsyms >= MAXLINES) return;
     str_copy(g_syms[g_nsyms].name, MAXLABEL, name);
     g_syms[g_nsyms].value = value;
+    g_syms[g_nsyms].is_label = is_label;
     g_nsyms++;
 }
 
@@ -391,7 +393,7 @@ int assemble(const char *source, uint16_t *ram, int ram_words) {
                 printf("asm: label '%s' defined more than once on line %d\n", parts[0], srcno);
                 return -1;
             }
-            add_sym(parts[0], (int)v);
+            add_sym(parts[0], (int)v, 0);          /* .equ constant, not a label */
             continue;
         }
 
@@ -436,7 +438,7 @@ int assemble(const char *source, uint16_t *ram, int ram_words) {
                 printf("asm: label '%s' defined more than once on line %d\n", buf, srcno);
                 return -1;
             }
-            add_sym(buf, addr);
+            add_sym(buf, addr, 1);                 /* code label at this addr */
             code = buf + colon + 1;                /* code after the label?  */
             if (!clean(code)) continue;            /* label-only line        */
         }
@@ -462,4 +464,24 @@ int assemble(const char *source, uint16_t *ram, int ram_words) {
     for (int i = 0; i < g_nwords; i++)
         if (g_waddr[i] < ram_words) ram[g_waddr[i]] = (uint16_t)(g_wval[i] & 0xFFFF);
     return g_nlines;
+}
+
+/* Look up a symbol left by the last assemble() call. */
+static int sym_at(int addr, int want_label, char *out, int cap) {
+    for (int i = 0; i < g_nsyms; i++) {
+        if (g_syms[i].value != addr) continue;
+        if (want_label ? !g_syms[i].is_label : g_syms[i].is_label) continue;
+        str_copy(out, cap, g_syms[i].name);
+        return 1;
+    }
+    if (cap > 0) out[0] = '\0';
+    return 0;
+}
+
+int asm_label_at(int addr, char *out, int cap) {
+    return sym_at(addr, 1, out, cap);
+}
+
+int asm_equ_at(int addr, char *out, int cap) {
+    return sym_at(addr, 0, out, cap);
 }

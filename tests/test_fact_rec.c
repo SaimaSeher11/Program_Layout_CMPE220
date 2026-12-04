@@ -13,8 +13,10 @@
  * ==========================================================================*/
 #include <stdio.h>      /* printf only */
 
+#include "assembler.h"
 #include "cpu.h"
 #include "programs.h"
+#include "util.h"
 
 static int passed = 0, failed = 0;
 
@@ -56,6 +58,15 @@ int main(void) {
     for (int a = 0; a < 16; a++) CHECK(cpu.ram[a] == TEXT[a]);
     CHECK(cpu.ram[0x40] == 5 && cpu.ram[0x41] == 0);
     CHECK(cpu.sp == 0xFF);
+
+    /* labels left in the assembler's symbol table after load */
+    {
+        char lab[32];
+        CHECK(asm_label_at(0x00, lab, (int)sizeof lab) == 1 && str_eq(lab, "main"));
+        CHECK(asm_label_at(0x04, lab, (int)sizeof lab) == 1 && str_eq(lab, "fact"));
+        CHECK(asm_label_at(0x0E, lab, (int)sizeof lab) == 1 && str_eq(lab, "base"));
+        CHECK(asm_label_at(0x01, lab, (int)sizeof lab) == 0);
+    }
 
     /* 3. stack right after each CALL into fact */
     StepInfo info;

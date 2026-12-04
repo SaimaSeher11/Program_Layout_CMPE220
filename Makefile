@@ -2,6 +2,7 @@
 #
 #   make            build ./cpu
 #   make run        full trace of fact_rec (every instruction)
+#   make load       fact_rec: how the executable is loaded into RAM
 #   make layout     fact_rec: the 4 segments at load, every call, and end
 #   make test       build and run the unit tests
 #   make traces     save full step-by-step traces to output/
@@ -28,6 +29,9 @@ test_fact_rec: $(SRC) tests/test_fact_rec.c $(HEADERS)
 run: cpu
 	./cpu fact_rec
 
+load: cpu
+	./cpu fact_rec --load
+
 layout: cpu
 	./cpu fact_rec --layout
 
@@ -38,9 +42,10 @@ test: test_cpu test_fact_rec
 traces: cpu
 	mkdir -p output
 	./cpu fact_rec > output/fact_rec_trace.txt
+	./cpu fact_rec --load > output/fact_rec_load.txt
 	./cpu fact_rec --layout > output/fact_rec_layout.txt
 
 clean:
 	rm -f cpu test_cpu test_fact_rec cpu.exe test_cpu.exe test_fact_rec.exe
 
-.PHONY: all run layout test traces clean
+.PHONY: all run load layout test traces clean
