@@ -442,3 +442,18 @@ Marks: PC> next instruction   SP> top of stack   ASCII = 2 bytes ('.' = not prin
  R8 =0000  R9 =0000  R10=0000  R11=0000  R12=0000  R13=0000  R14=0000  R15=0000 
  PC=0x04  IR=0x0000  SP=0xFF  FLAGS: Z=0  N=0  C=0  V=0 
 
+
+==== Summary of the 12 views ====
+  View  Step  Event                   SP    R1  R0   Stack items  result (0x41)
+     1     0  loaded                  0xFF   0    0       0            0
+     2     2  call fact(5)            0xFE   5    0       1            0
+     3     9  call fact(4)            0xFC   4    0       3            0
+     4    16  call fact(3)            0xFA   3    0       5            0
+     5    23  call fact(2)            0xF8   2    0       7            0
+     6    30  call fact(1)            0xF6   1    0       9            0
+     7    35  ret fact(1)=1           0xF7   1    1       8            0
+     8    38  ret fact(2)=2           0xF9   2    2       6            0
+     9    41  ret fact(3)=6           0xFB   3    6       4            0
+    10    44  ret fact(4)=24          0xFD   4   24       2            0
+    11    47  ret fact(5)=120         0xFF   5  120       0            0
+    12    49  end (HALT)              0xFF   5  120       0          120

@@ -8,7 +8,9 @@
  *  3. Right after each of the 5 CALLs into fact, the stack holds exactly the
  *     return addresses and saved values listed in the expected-layout file.
  *  4. Right after each of the 5 RETs, R0 and SP match the unwind list.
- *  5. The result is 120, the stack is empty again, and the run took 49 steps.
+ *  5. The 12-view summary (step / SP / R0 / R1 / result) matches
+ *     docs/EXPECTED_LAYOUT.md.
+ *  6. The result is 120, the stack is empty again, and the run took 49 steps.
  *
  *  Uses no library function except printf.   Run:  make test
  * ==========================================================================*/
@@ -53,6 +55,26 @@ static const uint16_t TEXT[16] = {
  * Return address 0x02 is main's; 0x0B is "after the recursive CALL".      */
 static const uint16_t STACK[9] = {0x02, 5, 0x0B, 4, 0x0B, 3, 0x0B, 2, 0x0B};
 
+/* 12-view summary from docs/EXPECTED_LAYOUT.md (step, SP, R1, R0, result). */
+static const struct {
+    long step;
+    int sp;
+    uint16_t r1, r0, result;
+} SUMMARY[12] = {
+    {  0, 0xFF, 0,   0,   0 },   /* 1 loaded              */
+    {  2, 0xFE, 5,   0,   0 },   /* 2 call fact(5)        */
+    {  9, 0xFC, 4,   0,   0 },   /* 3 call fact(4)        */
+    { 16, 0xFA, 3,   0,   0 },   /* 4 call fact(3)        */
+    { 23, 0xF8, 2,   0,   0 },   /* 5 call fact(2)        */
+    { 30, 0xF6, 1,   0,   0 },   /* 6 call fact(1)        */
+    { 35, 0xF7, 1,   1,   0 },   /* 7 ret fact(1)=1       */
+    { 38, 0xF9, 2,   2,   0 },   /* 8 ret fact(2)=2       */
+    { 41, 0xFB, 3,   6,   0 },   /* 9 ret fact(3)=6       */
+    { 44, 0xFD, 4,  24,   0 },   /* 10 ret fact(4)=24     */
+    { 47, 0xFF, 5, 120,   0 },   /* 11 ret fact(5)=120    */
+    { 49, 0xFF, 5, 120, 120 },   /* 12 end (HALT)         */
+};
+
 int main(void) {
     /* 1. encoding + 2. data at load */
     CHECK(cpu_load(&cpu, program_source("fact_rec")) == 16);
@@ -69,6 +91,21 @@ int main(void) {
         CHECK(asm_label_at(0x01, lab, (int)sizeof lab) == 0);
     }
 
+    /* Snapshots for the 12-view summary (same moments as --layout). */
+    struct { long step; int sp; uint16_t r1, r0, result; } snap[12];
+    int nsnap = 0;
+#define SNAP()                                                                   \
+    do {                                                                         \
+        snap[nsnap].step = cpu.steps;                                            \
+        snap[nsnap].sp = cpu.sp;                                                 \
+        snap[nsnap].r1 = cpu.r[1];                                               \
+        snap[nsnap].r0 = cpu.r[0];                                               \
+        snap[nsnap].result = cpu.ram[0x41];                                      \
+        nsnap++;                                                                 \
+    } while (0)
+
+    SNAP();   /* view 1: loaded */
+
     /* 3. stack right after each CALL into fact; 4. R0/SP after each RET */
     StepInfo info;
     int calls = 0, rets = 0, muls = 0;
@@ -83,6 +120,7 @@ int main(void) {
             CHECK(cpu.r[1] == (uint16_t)(6 - calls));       /* k = 5,4,3,2,1      */
             CHECK(cpu.sp == 0xFF - cells);
             for (int j = 0; j < cells; j++) CHECK(cpu.ram[0xFE - j] == STACK[j]);
+            SNAP();                                         /* views 2-6          */
         }
         if (info.word == 0x1012 && muls < 4) CHECK(cpu.r[0] == want_r0[muls++]);
         if (info.word == 0xE000) {                          /* RET                */
@@ -90,16 +128,29 @@ int main(void) {
             CHECK(cpu.r[0] == ret_r0[rets]);
             CHECK(cpu.sp == ret_sp[rets]);
             rets++;
+            SNAP();                                         /* views 7-11         */
         }
     }
     CHECK(calls == 5 && muls == 4 && rets == 5);
 
-    /* 4. final state */
+    /* 6. final state */
     CHECK(cpu.halted);
     CHECK(cpu.ram[0x41] == 120 && cpu.r[0] == 120);
     CHECK(cpu.ram[0x40] == 5);
     CHECK(cpu.sp == 0xFF);
     CHECK(cpu.steps == 49);
+    SNAP();   /* view 12: end (HALT) */
+
+    /* 5. summary table matches docs/EXPECTED_LAYOUT.md */
+    CHECK(nsnap == 12);
+    for (int i = 0; i < 12; i++) {
+        CHECK(snap[i].step == SUMMARY[i].step);
+        CHECK(snap[i].sp == SUMMARY[i].sp);
+        CHECK(snap[i].r1 == SUMMARY[i].r1);
+        CHECK(snap[i].r0 == SUMMARY[i].r0);
+        CHECK(snap[i].result == SUMMARY[i].result);
+        CHECK(SP_INIT - snap[i].sp == SP_INIT - SUMMARY[i].sp); /* stack items */
+    }
 
     printf("fact_rec: %d checks passed, %d failed\n", passed, failed);
     return failed ? 1 : 0;

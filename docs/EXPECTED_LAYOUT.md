@@ -87,6 +87,25 @@ stay correct after POP/RET because only the live range `[SP, 0xFE]` is printed.
 
 Then `ST 0x41, R0` (step 48) writes 120 to data cell `0x41` and `HALT` (step 49) stops the CPU.
 
+## Summary of the 12 views (`./cpu fact_rec --layout`)
+
+Printed after View 12. Stack items = `0xFF - SP`.
+
+| View | Step | Event | SP | R1 | R0 | Stack items | result (0x41) |
+|------|------|-------|----|----|----|-------------|----------------|
+| 1 | 0 | loaded | 0xFF | 0 | 0 | 0 | 0 |
+| 2 | 2 | call fact(5) | 0xFE | 5 | 0 | 1 | 0 |
+| 3 | 9 | call fact(4) | 0xFC | 4 | 0 | 3 | 0 |
+| 4 | 16 | call fact(3) | 0xFA | 3 | 0 | 5 | 0 |
+| 5 | 23 | call fact(2) | 0xF8 | 2 | 0 | 7 | 0 |
+| 6 | 30 | call fact(1) | 0xF6 | 1 | 0 | 9 | 0 |
+| 7 | 35 | ret fact(1)=1 | 0xF7 | 1 | 1 | 8 | 0 |
+| 8 | 38 | ret fact(2)=2 | 0xF9 | 2 | 2 | 6 | 0 |
+| 9 | 41 | ret fact(3)=6 | 0xFB | 3 | 6 | 4 | 0 |
+| 10 | 44 | ret fact(4)=24 | 0xFD | 4 | 24 | 2 | 0 |
+| 11 | 47 | ret fact(5)=120 | 0xFF | 5 | 120 | 0 | 0 |
+| 12 | 49 | end (HALT) | 0xFF | 5 | 120 | 0 | 120 |
+
 ## Flags (for reference)
 
 Views 2–6: Z = 0, N = 0 (the last flag-setting instruction before each call is `ADDI R1, -1`, which gives a non-zero positive k).

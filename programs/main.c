@@ -18,15 +18,54 @@
 #include "programs.h"
 #include "util.h"
 
+/* One row of the --layout summary table (fixed array; no malloc). */
+#define MAX_VIEWS 32
+typedef struct {
+    int      view;
+    long     step;
+    char     event[24];
+    int      sp;
+    uint16_t r0, r1, result;
+} ViewRow;
+
+static ViewRow g_views[MAX_VIEWS];
+static int     g_nviews = 0;
+static int     calls = 0, rets = 0;
+
+/* Snapshot the CPU into the next summary row. */
+static void record_view(const CPU *cpu, const char *event) {
+    if (g_nviews >= MAX_VIEWS) return;
+    ViewRow *row = &g_views[g_nviews];
+    row->view = g_nviews + 1;
+    row->step = cpu->steps;
+    str_copy(row->event, (int)sizeof row->event, event);
+    row->sp = cpu->sp;
+    row->r0 = cpu->r[0];
+    row->r1 = cpu->r[1];
+    row->result = cpu->ram[0x41];
+    g_nviews++;
+}
+
+static void print_summary(void) {
+    printf("\n==== Summary of the %d views ====\n", g_nviews);
+    printf("  View  Step  Event                   SP    R1  R0   Stack items  result (0x41)\n");
+    for (int i = 0; i < g_nviews; i++) {
+        ViewRow *r = &g_views[i];
+        printf(" %5d %5ld  %-22s  0x%02X %3u %4u %7d %12u\n",
+               r->view, r->step, r->event, r->sp,
+               (unsigned)r->r1, (unsigned)r->r0,
+               SP_INIT - r->sp, (unsigned)r->result);
+    }
+}
+
 /* --layout hook: after every instruction, remember stack pushes; print a view
  * when a CALL entered or a RET returned (so the stack grows and shrinks). */
-static int calls = 0, rets = 0;
 static void layout_hook(const CPU *cpu, const StepInfo *info) {
     dump_note_step(cpu, info);
     unsigned op = (info->word >> 12) & 0xF;
     if (op != OP_CALL && op != OP_RET) return;
 
-    char title[80];
+    char title[80], event[24];
     Text t;
     text_init(&t, title, (int)sizeof title);
     if (op == OP_CALL) {
@@ -36,6 +75,11 @@ static void layout_hook(const CPU *cpu, const StepInfo *info) {
         text_str(&t, ": call #");
         text_dec(&t, calls);
         text_str(&t, " entered (argument R1 = ");
+        text_dec(&t, cpu->r[1]);
+        text_str(&t, ")");
+
+        text_init(&t, event, (int)sizeof event);
+        text_str(&t, "call fact(");
         text_dec(&t, cpu->r[1]);
         text_str(&t, ")");
     } else {
@@ -49,7 +93,14 @@ static void layout_hook(const CPU *cpu, const StepInfo *info) {
         text_str(&t, "  (back to 0x");
         text_hex(&t, (unsigned long)cpu->pc, 2);
         text_str(&t, ")");
+
+        text_init(&t, event, (int)sizeof event);
+        text_str(&t, "ret fact(");
+        text_dec(&t, cpu->r[1]);
+        text_str(&t, ")=");
+        text_dec(&t, cpu->r[0]);
     }
+    record_view(cpu, event);
     dump_layout(cpu, title);
 }
 
@@ -113,6 +164,7 @@ int main(int argc, char **argv) {
                "ASCII = 2 bytes ('.' = not printable)\n\n");
         dump_load(&cpu, name);
         printf("\n");
+        record_view(&cpu, "loaded");
         dump_layout(&cpu, "View 1: program loaded, before execution");
         if (cpu_run(&cpu, max_steps, layout_hook) < 0) {
             printf("CPU error at step %ld: %s\n", cpu.steps + 1, cpu.error);
@@ -124,7 +176,9 @@ int main(int argc, char **argv) {
         text_str(&t, "View ");
         text_dec(&t, calls + rets + 2);
         text_str(&t, ": end of program (after HALT)");
+        record_view(&cpu, "end (HALT)");
         dump_layout(&cpu, title);
+        print_summary();
         return 0;
     }
 
