@@ -3,7 +3,7 @@
  *  Owner: Anupama Singh
  * ----------------------------------------------------------------------------
  *  Implements the finalized ISA in isa.h / docs/isa/FINALIZED_ISA.md.
- *  Programs are loaded with Saima's assembler from assembly SOURCE TEXT
+ *  Programs are loaded by our two-pass assembler from assembly SOURCE TEXT
  *  (no files are opened; see programs.c).
  *
  *  One instruction cycle (cpu_step):

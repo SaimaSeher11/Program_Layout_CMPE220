@@ -55,7 +55,7 @@ void cpu_reset(CPU *cpu) {
 
 int cpu_load(CPU *cpu, const char *source) {
     cpu_reset(cpu);
-    int n = assemble(source, cpu->ram, RAM_WORDS);  /* Saima's assembler */
+    int n = assemble(source, cpu->ram, RAM_WORDS);  /* two-pass assembler */
     if (n < 0) return fail(cpu, "assembly failed (see the asm: message above)");
     if (n > TEXT_END + 1) return fail_num(cpu, "program has ", n, 0, 0, " words; text segment holds 64");
     cpu->text_words = n;

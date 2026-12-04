@@ -1,7 +1,6 @@
 # Team 02 — Finalized ISA v1.0 (CMPE 220 CPU Design)
 
-**Owner:** Saima Ashraf (ISA & CPU design) · **Status:** FINALIZED Nov 8, 2026
-**Reused by:** CPU Design (Nov 28) and Program Layout & Execution (Dec 5).
+**Owner:** Saima Ashraf (ISA & CPU design) · **Status:** FINALIZED
 
 > This is the single source of truth for `isa.h`. If anything here changes,
 > this file changes first, then `isa.h`.
@@ -96,7 +95,7 @@ Example: `ADDI R1, -1` encodes `imm8 = 0xFF`.
 
 ---
 
-## 4. Calling convention (for Dec 5 recursion)
+## 4. Calling convention (used by the recursive fact_rec)
 
 - **Argument** passed in **R1**, **return value** in **R0**.
 - `CALL` automatically **pushes the return address**; `RET` pops it.

@@ -11,7 +11,7 @@
 #include "programs.h"
 #include "util.h"
 
-/* ---- recursive factorial fact(5), Dec 5 assignment (programs/fact_rec.asm) ---*/
+/* ---- recursive factorial fact(5) (same text as programs/fact_rec.asm) ---*/
 static const char FACT_REC_SOURCE[] =
     "; ===========================================================================\n"
     ";  fact_rec.asm  —  recursive factorial, hand-translated from fact_rec.c\n"

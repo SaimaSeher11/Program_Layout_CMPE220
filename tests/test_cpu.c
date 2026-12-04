@@ -5,7 +5,7 @@
  *  1. Every instruction behaves as in docs/isa/FINALIZED_ISA.md
  *     (programs are written as raw 16-bit words, so these tests check the
  *     CPU on its own, independent of the assembler).
- *  2. Recursion through Saima's assembler (CALL / RET / PUSH / POP).
+ *  2. Recursion through the assembler (CALL / RET / PUSH / POP).
  *  (fact_rec itself is checked in tests/test_fact_rec.c.)
  *
  *  Like the rest of the project, this uses no library function except printf.
@@ -163,7 +163,7 @@ static void test_errors(void) {
     CHECK(cpu_load(&cpu, "BOGUS R1\n") < 0);                    /* assembler error    */
 }
 
-/* ===== 2. Recursion through Saima's assembler ============================ */
+/* ===== 2. Recursion through the assembler ============================ */
 static void test_recursive_factorial(void) {
     const char *source =
         "main:   LDI  R1, 5\n"
@@ -188,7 +188,7 @@ static void test_recursive_factorial(void) {
     CHECK(cpu.sp == SP_INIT);                                  /* fully unwound      */
 }
 
-/* LDR / STR with [base+offset] operands through Saima's assembler */
+/* LDR / STR with [base+offset] operands through the assembler */
 static void test_indexed_via_assembler(void) {
     const char *source =
         "        LDI  R5, 0x50\n"
