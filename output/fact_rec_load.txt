@@ -1,0 +1,23 @@
+==== Loading fact_rec into RAM  (assembler -> binary words -> RAM) ====
+ 1. Assemble  fact_rec.asm -> 16 instruction words + 1 data word
+ 2. Load      each word is written to its address:
+ Load  Addr  Seg   Label  Hex     Binary               Contents
+    1  0x00  text  main:  0x3140  0011 0001 0100 0000  LD R1, [0x40]
+    2  0x01  text         0xD004  1101 0000 0000 0100  CALL 0x04
+    3  0x02  text         0x4041  0100 0000 0100 0001  ST 0x41, R0
+    4  0x03  text         0x0000  0000 0000 0000 0000  HALT
+    5  0x04  text  fact:  0x2201  0010 0010 0000 0001  LDI R2, 1
+    6  0x05  text         0x1129  0001 0001 0010 1001  ALU R1, R2, CMP
+    7  0x06  text         0xA00E  1010 0000 0000 1110  JZ 0x0E
+    8  0x07  text         0xC00E  1100 0000 0000 1110  JN 0x0E
+    9  0x08  text         0xF100  1111 0001 0000 0000  PUSH R1
+   10  0x09  text         0x81FF  1000 0001 1111 1111  ADDI R1, -1
+   11  0x0A  text         0xD004  1101 0000 0000 0100  CALL 0x04
+   12  0x0B  text         0xF101  1111 0001 0000 0001  POP R1
+   13  0x0C  text         0x1012  0001 0000 0001 0010  ALU R0, R1, MUL
+   14  0x0D  text         0xE000  1110 0000 0000 0000  RET
+   15  0x0E  text  base:  0x2001  0010 0000 0000 0001  LDI R0, 1
+   16  0x0F  text         0xE000  1110 0000 0000 0000  RET
+   17  0x40  data         0x0005  0000 0000 0000 0101  n = 5 (initial value)
+ 3. Set registers  PC = 0x00 (main)  SP = 0xFF (stack empty)  R0-R15 = 0  FLAGS = 0
+ 4. Ready     HEAP 0x80-0xBF and STACK 0xC0-0xFF are empty (all 0x0000)

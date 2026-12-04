@@ -7,7 +7,8 @@
  *  2. At load, n = 5 is already in the data segment.
  *  3. Right after each of the 5 CALLs into fact, the stack holds exactly the
  *     return addresses and saved values listed in the expected-layout file.
- *  4. The result is 120, the stack is empty again, and the run took 49 steps.
+ *  4. Right after each of the 5 RETs, R0 and SP match the unwind list.
+ *  5. The result is 120, the stack is empty again, and the run took 49 steps.
  *
  *  Uses no library function except printf.   Run:  make test
  * ==========================================================================*/
@@ -68,10 +69,12 @@ int main(void) {
         CHECK(asm_label_at(0x01, lab, (int)sizeof lab) == 0);
     }
 
-    /* 3. stack right after each CALL into fact */
+    /* 3. stack right after each CALL into fact; 4. R0/SP after each RET */
     StepInfo info;
-    int calls = 0, muls = 0;
+    int calls = 0, rets = 0, muls = 0;
     const uint16_t want_r0[4] = {2, 6, 24, 120};   /* R0 after each MUL */
+    const uint16_t ret_r0[5] = {1, 2, 6, 24, 120}; /* R0 after each RET  */
+    const int      ret_sp[5] = {0xF7, 0xF9, 0xFB, 0xFD, 0xFF};
     while (!cpu.halted && cpu_step(&cpu, &info) == 0) {
         if (info.word == 0xD004) {                          /* CALL fact          */
             calls++;
@@ -82,8 +85,14 @@ int main(void) {
             for (int j = 0; j < cells; j++) CHECK(cpu.ram[0xFE - j] == STACK[j]);
         }
         if (info.word == 0x1012 && muls < 4) CHECK(cpu.r[0] == want_r0[muls++]);
+        if (info.word == 0xE000) {                          /* RET                */
+            CHECK(rets < 5);
+            CHECK(cpu.r[0] == ret_r0[rets]);
+            CHECK(cpu.sp == ret_sp[rets]);
+            rets++;
+        }
     }
-    CHECK(calls == 5 && muls == 4);
+    CHECK(calls == 5 && muls == 4 && rets == 5);
 
     /* 4. final state */
     CHECK(cpu.halted);

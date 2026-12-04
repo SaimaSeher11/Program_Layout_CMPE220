@@ -2,7 +2,7 @@
 
 **Team 02:** Saima Ashraf · Geeshitha Mamidi · Anupama Singh
 
-A recursive C function, `fact(5)`, hand-translated to the assembly language of our own 16-bit CPU and run on our CPU simulator (written in C). The program is loaded into a 256-word RAM in binary, and the four segments of the program layout (text, data, heap, stack) are shown at load, at every recursive call and at the end.
+A recursive C function, `fact(5)`, hand-translated to the assembly language of our own 16-bit CPU and run on our CPU simulator (written in C). The program is loaded into a 256-word RAM in binary, and the four segments of the program layout (text, data, heap, stack) are shown at load, at every recursive call, after every return as the stack unwinds, and at the end.
 
 | File | What it is |
 | --- | --- |
@@ -18,7 +18,7 @@ unzip program_layout_team02.zip
 cd program_layout_team02
 
 make                      # builds ./cpu
-./cpu fact_rec --layout   # the 4 segments at load, after each of the 5 calls, and at the end (7 views)
+./cpu fact_rec --layout   # the 4 segments at load, after each CALL and RET, and at the end (12 views)
 ./cpu fact_rec            # full trace: memory after every instruction
 ```
 
@@ -30,7 +30,7 @@ gcc -std=c99 -O2 -fno-builtin -Iprograms -o cpu programs/assembler.c programs/cp
 
 | Command | What it does |
 | --- | --- |
-| `./cpu fact_rec --layout` | TEXT, DATA, HEAP and STACK at load, after each of the 5 recursive calls, and after HALT (7 views) |
+| `./cpu fact_rec --layout` | TEXT, DATA, HEAP and STACK at load, after each CALL and RET, and after HALT (12 views) |
 | `./cpu fact_rec` | Memory after load, after **every** instruction, and at the end |
 | `./cpu fact_rec --quiet` | Only the loaded and final memory |
 | `make layout` | Same as `./cpu fact_rec --layout` |
@@ -66,6 +66,7 @@ The C library is used for `printf` only. The program's assembly text is built in
 ```
 
 `0x40` = `n`, `0x41` = `result`. Each call adds a return address (CALL) and the saved `k` (PUSH R1).
+Each return pops them back; views 7–11 show the stack shrinking as recursion unwinds.
 
 ## Reading the output
 

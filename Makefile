@@ -3,7 +3,7 @@
 #   make            build ./cpu
 #   make run        full trace of fact_rec (every instruction)
 #   make load       fact_rec: how the executable is loaded into RAM
-#   make layout     fact_rec: the 4 segments at load, every call, and end
+#   make layout     fact_rec: the 4 segments at load, every CALL/RET, and end
 #   make test       build and run the unit tests
 #   make traces     save full step-by-step traces to output/
 #   make clean      remove build files

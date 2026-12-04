@@ -278,7 +278,7 @@ void dump_load(const CPU *cpu, const char *name) {
 
 /* ===========================================================================
  *  Program-layout view: the FOUR segments (text, data, heap, stack), printed
- *  at load, after every CALL (one view per recursive call) and at the end.
+ *  at load, after every CALL and every RET, and at the end.
  *  Used by "./cpu <program> --layout".
  * ==========================================================================*/
 

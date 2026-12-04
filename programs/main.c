@@ -5,7 +5,7 @@
  *  ./cpu fact_rec            full trace: RAM after every instruction
  *  ./cpu fact_rec --quiet    only the loaded and final RAM
  *  ./cpu fact_rec --load     how the executable is written into RAM, then exit
- *  ./cpu fact_rec --layout   load view, then the 4 segments at load / CALL / end
+ *  ./cpu fact_rec --layout   load view, then 4 segments at load / CALL / RET / end
  *
  *  The program is chosen by NAME (fact_rec): the assembly text is built into
  *  the simulator (programs.c) because we may not use library file functions.
@@ -18,23 +18,38 @@
 #include "programs.h"
 #include "util.h"
 
-/* --layout hook: runs after every instruction; prints a view only when the
- * instruction just executed was a CALL (= one recursive call entered). */
-static int calls = 0;
+/* --layout hook: after every instruction, remember stack pushes; print a view
+ * when a CALL entered or a RET returned (so the stack grows and shrinks). */
+static int calls = 0, rets = 0;
 static void layout_hook(const CPU *cpu, const StepInfo *info) {
     dump_note_step(cpu, info);
-    if (((info->word >> 12) & 0xF) != OP_CALL) return;
-    calls++;
-    char title[64];
+    unsigned op = (info->word >> 12) & 0xF;
+    if (op != OP_CALL && op != OP_RET) return;
+
+    char title[80];
     Text t;
     text_init(&t, title, (int)sizeof title);
-    text_str(&t, "View ");
-    text_dec(&t, calls + 1);
-    text_str(&t, ": call #");
-    text_dec(&t, calls);
-    text_str(&t, " entered (argument R1 = ");
-    text_dec(&t, cpu->r[1]);
-    text_str(&t, ")");
+    if (op == OP_CALL) {
+        calls++;
+        text_str(&t, "View ");
+        text_dec(&t, calls + rets + 1);
+        text_str(&t, ": call #");
+        text_dec(&t, calls);
+        text_str(&t, " entered (argument R1 = ");
+        text_dec(&t, cpu->r[1]);
+        text_str(&t, ")");
+    } else {
+        rets++;
+        text_str(&t, "View ");
+        text_dec(&t, calls + rets + 1);
+        text_str(&t, ": fact(");
+        text_dec(&t, cpu->r[1]);
+        text_str(&t, ") returned R0 = ");
+        text_dec(&t, cpu->r[0]);
+        text_str(&t, "  (back to 0x");
+        text_hex(&t, (unsigned long)cpu->pc, 2);
+        text_str(&t, ")");
+    }
     dump_layout(cpu, title);
 }
 
@@ -46,7 +61,7 @@ static void usage(const char *self) {
     printf("  --quiet        print only the loaded and final memory\n");
     printf("  --load         show how the executable is loaded into RAM, then exit\n");
     printf("  --layout       print the load view, then the 4 segments (text, data,\n");
-    printf("                 heap, stack) at load, after every CALL and at the end\n");
+    printf("                 heap, stack) at load, after every CALL and RET, and at end\n");
     printf("  --max-steps N  stop after N instructions (default 10000)\n");
 }
 
@@ -107,7 +122,7 @@ int main(int argc, char **argv) {
         Text t;
         text_init(&t, title, (int)sizeof title);
         text_str(&t, "View ");
-        text_dec(&t, calls + 2);
+        text_dec(&t, calls + rets + 2);
         text_str(&t, ": end of program (after HALT)");
         dump_layout(&cpu, title);
         return 0;

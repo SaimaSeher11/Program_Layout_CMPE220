@@ -28,8 +28,8 @@ void dump_final(const CPU *cpu);
 void dump_load(const CPU *cpu, const char *name);
 
 /* Program-layout view (--layout): the four segments TEXT, DATA, HEAP and
- * STACK. dump_note_step() must see every step so the stack cells can be
- * labelled (return address vs saved register). */
+ * STACK at load, after every CALL/RET, and at the end. dump_note_step() must
+ * see every step so stack cells stay labelled (return address vs saved reg). */
 void dump_note_step(const CPU *cpu, const StepInfo *info);
 void dump_layout(const CPU *cpu, const char *title);
 
