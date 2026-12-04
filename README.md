@@ -13,6 +13,8 @@ A recursive C function, `fact(5)`, hand-translated to the assembly language of o
 
 Requires a C compiler (`gcc` or `clang`) and `make`. No other libraries.
 
+Build the submission zip with `make zip` (it archives the **last git commit**, so commit your changes first). Then:
+
 ```bash
 unzip program_layout_team02.zip
 cd program_layout_team02
@@ -36,6 +38,7 @@ gcc -std=c99 -O2 -fno-builtin -Iprograms -o cpu programs/assembler.c programs/cp
 | `make layout` | Same as `./cpu fact_rec --layout` |
 | `make test` | Build and run the unit tests |
 | `make traces` | Regenerate the saved outputs in `output/` |
+| `make zip` | Build `program_layout_team02.zip` from the **last commit** (commit first) |
 
 The C library is used for `printf` only. The program's assembly text is built into the simulator (`programs/programs.c`; the same text is in `programs/fact_rec.asm`). `-fno-builtin` stops the compiler from turning our own loops into C library calls.
 

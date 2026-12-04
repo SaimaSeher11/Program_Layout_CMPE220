@@ -6,6 +6,7 @@
 #   make layout     fact_rec: the 4 segments at load, every CALL/RET, and end
 #   make test       build and run the unit tests
 #   make traces     save full step-by-step traces to output/
+#   make zip        build program_layout_team02.zip from the last commit
 #   make clean      remove build files
 
 CC      ?= gcc
@@ -48,4 +49,8 @@ traces: cpu
 clean:
 	rm -f cpu test_cpu test_fact_rec cpu.exe test_cpu.exe test_fact_rec.exe
 
-.PHONY: all run load layout test traces clean
+# Submission archive from HEAD (commit first so the zip has your latest work).
+zip: clean
+	git archive --format=zip --prefix=program_layout_team02/ -o program_layout_team02.zip HEAD
+
+.PHONY: all run load layout test traces zip clean
