@@ -39,7 +39,7 @@ gcc -std=c99 -O2 -fno-builtin -fno-stack-protector -Iprograms -o cpu programs/as
 | `make layout` | Same as `./cpu fact_rec --layout` |
 | `make test` | Build and run the unit tests |
 | `make traces` | Regenerate the saved outputs in `output/` |
-| `make zip` | Build `program_layout_team02.zip` from the **last commit** (commit first) |
+| `make zip` | Build `program_layout_team02.zip` from the **last commit** (commit first; the PDF is not included) |
 
 The C library is used for `printf` only. The program's assembly text is built into the simulator (`programs/programs.c`; the same text is in `programs/fact_rec.asm`). `-fno-builtin` stops the compiler from turning our own loops into C library calls.
 
@@ -123,4 +123,4 @@ The C library is used for `printf` only. The program's assembly text is built in
 | `output/fact_rec_layout.txt` | Saved output of `./cpu fact_rec --layout` | — |
 | `Makefile` | Build, run and test targets | Anupama |
 | `docs/diagrams/` | Program-layout and stack-frame diagrams | Team |
-| `Program_Layout_Team02.pdf` | Report: fact_rec in C and assembly, 4 segments at load / each call / end, contributions | Team |
+| `Program_Layout_Team02.pdf` | Report: fact_rec in C and assembly, 4 segments at load / each call / end, contributions (submitted separately on Canvas) | Team |

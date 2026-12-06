@@ -52,6 +52,6 @@ clean:
 
 # Submission archive from HEAD (commit first so the zip has your latest work).
 zip: clean
-	git archive --format=zip --prefix=program_layout_team02/ -o program_layout_team02.zip HEAD
+	git archive --format=zip --prefix=program_layout_team02/ -o program_layout_team02.zip HEAD -- . ':(exclude)Program_Layout_Team02.pdf'
 
 .PHONY: all run load layout test traces zip clean
