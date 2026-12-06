@@ -120,9 +120,9 @@ The C library is used for `printf` only. The program's assembly text is built in
 | `tests/test_fact_rec.c` | Checks encoding, stack at every call/return, and result of `fact_rec` | Saima |
 | `docs/EXPECTED_LAYOUT.md` | Expected stack (addresses, values) and data segment for the views | Saima |
 | `docs/TRANSLATION_fact_rec.md` | C and assembly side by side, line by line | Saima |
-| `output/fact_rec_trace.txt` | Saved full trace of `./cpu fact_rec` | — |
-| `output/fact_rec_load.txt` | Saved output of `./cpu fact_rec --load` | — |
-| `output/fact_rec_layout.txt` | Saved output of `./cpu fact_rec --layout` | — |
+| `output/fact_rec_trace.txt` | Saved full trace of `./cpu fact_rec` | Geeshitha |
+| `output/fact_rec_load.txt` | Saved output of `./cpu fact_rec --load` | Geeshitha |
+| `output/fact_rec_layout.txt` | Saved output of `./cpu fact_rec --layout` | Geeshitha |
 | `Makefile` | Build, run and test targets | Anupama |
 | `docs/diagrams/fig5_program_layout.png`, `.svg` | Program-layout diagram (Figure 1) | Geeshitha |
 | `docs/diagrams/fig4_stack_frames.png`, `.svg` | Stack-frame diagram (Figure 3) | Saima |
