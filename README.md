@@ -115,9 +115,11 @@ The C library is used for `printf` only. The program's assembly text is built in
 | `programs/fact_rec.c`, `fact_rec.asm` | Recursive fact(5) in C and its hand translation | Saima |
 | `programs/cpu.c`, `.h` | CPU core: registers, flags, stack, fetch → decode → execute | Anupama |
 | `programs/main.c` | Command-line entry point (`./cpu <name>`, `--load`, `--layout`) | Anupama |
-| `programs/dump.c`, `.h` | Memory printouts (hex, binary, ASCII, decoded) and the four-segment layout views | Anupama / Geeshitha |
+| `programs/dump.c`, `.h` | Memory printouts (hex, binary, ASCII, decoded) and the four-segment layout views | Geeshitha |
 | `tests/test_cpu.c` | Unit tests for every instruction of the CPU this program runs on | Anupama |
 | `tests/test_fact_rec.c` | Checks encoding, stack at every call/return, and result of `fact_rec` | Saima |
+| `docs/EXPECTED_LAYOUT.md` | Expected stack (addresses, values) and data segment for the views | Saima |
+| `docs/TRANSLATION_fact_rec.md` | C and assembly side by side, line by line | Saima |
 | `output/fact_rec_trace.txt` | Saved full trace of `./cpu fact_rec` | — |
 | `output/fact_rec_load.txt` | Saved output of `./cpu fact_rec --load` | — |
 | `output/fact_rec_layout.txt` | Saved output of `./cpu fact_rec --layout` | — |
