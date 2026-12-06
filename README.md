@@ -122,5 +122,6 @@ The C library is used for `printf` only. The program's assembly text is built in
 | `output/fact_rec_load.txt` | Saved output of `./cpu fact_rec --load` | — |
 | `output/fact_rec_layout.txt` | Saved output of `./cpu fact_rec --layout` | — |
 | `Makefile` | Build, run and test targets | Anupama |
-| `docs/diagrams/` | Program-layout and stack-frame diagrams | Team |
+| `docs/diagrams/fig5_program_layout.png`, `.svg` | Program-layout diagram (Figure 1) | Geeshitha |
+| `docs/diagrams/fig4_stack_frames.png`, `.svg` | Stack-frame diagram (Figure 3) | Saima |
 | `Program_Layout_Team02.pdf` | Report: fact_rec in C and assembly, 4 segments at load / each call / end, contributions (submitted separately on Canvas) | Team |
